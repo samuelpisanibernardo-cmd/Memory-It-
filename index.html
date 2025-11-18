@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Memória: Palavras em Inglês & Português</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f5e9d8 url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+      background-size: 300px;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.2em;
+      color: #4a3520;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+      margin-bottom: 15px;
+    }
+
+    .score {
+      font-size: 1.4em;
+      color: #5d4037;
+      margin-bottom: 20px;
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    .card {
+      height: 80px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.7s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5em;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      padding: 5px;
+      word-wrap: break-word;
+      text-align: center;
+    }
+
+    .card-back {
+      background: #fdf6ec;
+      background: linear-gradient(135deg, #fdf6ec 0%, #ebe0d1 100%);
+      border: 2px solid #dab894;
+      color: #8b5e3c;
+      font-weight: bold;
+    }
+
+    .card-front {
+      background: #fff8e1;
+      background: linear-gradient(135deg, #fff8e1 0%, #ffecd5 100%);
+      border: 2px solid #e6b587;
+      transform: rotateY(-180deg);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+      border-top: 2px solid #f9e5c9;
+      font-weight: bold;
+      color: #5d4037;
+    }
+
+    /* Efeito ao acertar */
+    .correct {
+      animation: highlight 1s ease-out;
+    }
+
+    @keyframes highlight {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1) rotate(2deg); }
+      100% { transform: scale(1); }
+    }
+
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background-color: #f00;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .restart-btn {
+      margin-top: 30px;
+      padding: 12px 24px;
+      background: #6d4c41;
+      color: #fffaf0;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.2em;
+      font-family: 'Comic Sans MS', cursive;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: all 0.2s;
+    }
+
+    .restart-btn:hover {
+      background: #5d4037;
+      transform: scale(1.05);
+    }
+
+    .restart-btn:active {
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Memória: Inglês ↔ Português 🌍📚</h1>
+  <div class="score">Pontuação: <span id="score">0</span></div>
+  <div class="game-board" id="board"></div>
+  <button class="restart-btn" id="restart">Recomeçar Jogo</button>
+
+  <script>
+    const board = document.getElementById('board');
+    const scoreDisplay = document.getElementById('score');
+    const restartBtn = document.getElementById('restart');
+    let score = 0;
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let totalPairs = 12;
+
+    // PARES SIMPLES: APENAS PALAVRAS BÁSICAS
+    const pairs = [
+      { en: "Cat", pt: "Gato" },
+      { en: "Dog", pt: "Cachorro" },
+      { en: "Book", pt: "Livro" },
+      { en: "Pen", pt: "Caneta" },
+      { en: "Sun", pt: "Sol" },
+      { en: "Moon", pt: "Lua" },
+      { en: "Water", pt: "Água" },
+      { en: "Food", pt: "Comida" },
+      { en: "House", pt: "Casa" },
+      { en: "Car", pt: "Carro" },
+      { en: "Friend", pt: "Amigo" },
+      { en: "School", pt: "Escola" }
+    ];
+
+    // Criar cartas embaralhadas
+    let gameCards = [];
+    pairs.forEach(pair => {
+      gameCards.push({ type: 'en', text: pair.en });
+      gameCards.push({ type: 'pt', text: pair.pt });
+    });
+    gameCards.sort(() => Math.random() - 0.5);
+
+    function createBoard() {
+      board.innerHTML = '';
+      gameCards.forEach((card, index) => {
+        const element = document.createElement('div');
+        element.classList.add('card');
+        element.dataset.index = index;
+        element.dataset.type = card.type;
+        element.dataset.text = card.text;
+
+        element.innerHTML = `
+          <div class="card-inner">
+            <div class="card-front">${card.text}</div>
+            <div class="card-back">?</div>
+          </div>
+        `;
+
+        element.addEventListener('click', flipCard);
+        board.appendChild(element);
+      });
+    }
+
+    function flipCard() {
+      if (flippedCards.length === 2) return;
+      if (this.classList.contains('flipped')) return;
+
+      this.classList.add('flipped');
+      flippedCards.push(this);
+
+      if (flippedCards.length === 2) {
+        setTimeout(checkMatch, 600);
+      }
+    }
+
+    function checkMatch() {
+      const [card1, card2] = flippedCards;
+      const text1 = card1.dataset.text;
+      const text2 = card2.dataset.text;
+
+      // Verifica se são o mesmo par
+      const pair = pairs.find(p => 
+        (p.en === text1 && p.pt === text2) || 
+        (p.pt === text1 && p.en === text2)
+      );
+
+      if (pair) {
+        matchedPairs++;
+        score += 10;
+        scoreDisplay.textContent = score;
+
+        // Animação de acerto
+        card1.classList.add('correct');
+        card2.classList.add('correct');
+
+        // Confete!
+        createConfetti();
+      } else {
+        card1.classList.remove('flipped');
+        card2.classList.remove('flipped');
+      }
+
+      flippedCards = [];
+
+      if (matchedPairs === totalPairs) {
+        setTimeout(() => {
+          alert(`Parabéns! Você encontrou todos os pares com ${score} pontos!\n\nVocê está aprendendo inglês! 🎉`);
+          restartBtn.style.display = 'block';
+        }, 500);
+      }
+    }
+
+    function createConfetti() {
+      const colors = ['#f00', '#0f0', '#00f', '#ff0', '#f0f', '#0ff'];
+      for (let i = 0; i < 30; i++) {
+        const confetti = document.createElement('div');
+        confetti.classList.add('confetti');
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        
+        const size = Math.random() * 8 + 5;
+        confetti.style.width = `${size}px`;
+        confetti.style.height = `${size}px`;
+
+        const angle = Math.random() * 360;
+        const distance = Math.random() * 100 + 50;
+        const x = Math.cos(angle) * distance;
+        const y = Math.sin(angle) * distance;
+
+        confetti.style.left = '50vw';
+        confetti.style.top = '50vh';
+        confetti.style.transform = `translate(${x}px, ${y}px) rotate(${Math.random() * 360}deg)`;
+        confetti.style.opacity = 1;
+        confetti.style.transition = 'transform 1s ease-out, opacity 1s ease';
+
+        document.body.appendChild(confetti);
+
+        setTimeout(() => {
+          confetti.style.opacity = 0;
+          setTimeout(() => confetti.remove(), 1000);
+        }, 100);
+      }
+    }
+
+    restartBtn.addEventListener('click', () => {
+      score = 0;
+      scoreDisplay.textContent = score;
+      matchedPairs = 0;
+      restartBtn.style.display = 'none';
+      createBoard();
+    });
+
+    createBoard();
+  </script>
+
+</body>
+</html>
